@@ -15,6 +15,18 @@ from local_business_site.config import load  # noqa: E402
 
 DEMOS = ["bakery", "auto-repair", "hair-salon"]
 
+# Identity badge for the live demo only. cb_badge.html is kept current by the badge tool
+# in the chase-builds workspace; edit it there, not here.
+CB_BADGE = (Path(__file__).resolve().parent / "cb_badge.html").read_text(encoding="utf-8").strip()
+
+
+def add_badge(page: str) -> str:
+    if "<!-- cb-badge:start -->" in page:
+        return page
+    i = page.rfind("</body>")
+    return page[:i] + CB_BADGE + "\n" + page[i:] if i >= 0 else page + CB_BADGE + "\n"
+
+
 PAGE = """<!doctype html>
 <html lang="en">
 <head>
@@ -83,6 +95,8 @@ def main(out: Path = ROOT / "_site") -> None:
             f", {site.theme} theme</span></div></a>"
         )
     (out / "index.html").write_text(PAGE.format(cards="\n".join(cards)), encoding="utf-8")
+    for page in out.rglob("*.html"):
+        page.write_text(add_badge(page.read_text(encoding="utf-8")), encoding="utf-8")
     print(f"built {len(DEMOS)} demos and index into {out}")
 
 
